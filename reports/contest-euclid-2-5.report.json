@@ -1,0 +1,14 @@
+{
+  "archive": "contest-euclid-2-5.zip",
+  "verified": 0,
+  "timing_candidates": [
+    {
+      "target": "2-5",
+      "input": [
+        999999840,
+        999999840
+      ],
+      "expected": 999999840
+    }
+  ]
+}

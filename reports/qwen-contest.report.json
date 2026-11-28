@@ -1,0 +1,470 @@
+{
+  "tasks_requested": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "tasks": {
+    "1": {
+      "model": {
+        "source": "Qwen/Qwen3-Coder-Next",
+        "usage": {
+          "prompt_tokens": 2863,
+          "total_tokens": 3036,
+          "completion_tokens": 173,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "created_cache_tokens": 2144,
+            "multimodal_tokens": null
+          },
+          "completion_tokens_details": null
+        },
+        "finish_reason": "stop",
+        "seconds": 2.238
+      },
+      "proposals": 10,
+      "invalid_inputs": 0,
+      "duplicate_inputs": 0,
+      "inputs_checked": 10,
+      "found": {
+        "1-1.in": {
+          "status": "wrong_answer",
+          "expected": "-1 -1",
+          "stdout": "11 1",
+          "returncode": 0
+        },
+        "1-3.in": {
+          "status": "wrong_answer",
+          "expected": "-1 -1",
+          "stdout": "10 5",
+          "returncode": 0
+        },
+        "1-2.in": {
+          "status": "wrong_answer",
+          "expected": "0 1",
+          "stdout": "-1 -1",
+          "returncode": 0
+        }
+      },
+      "remaining": [
+        "1-4",
+        "1-5"
+      ],
+      "local_timeouts": [],
+      "compile_errors": {},
+      "reference_failures": []
+    },
+    "2": {
+      "model": {
+        "source": "Qwen/Qwen3-Coder-Next",
+        "usage": {
+          "prompt_tokens": 1142,
+          "total_tokens": 1236,
+          "completion_tokens": 94,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "created_cache_tokens": 1072,
+            "multimodal_tokens": null
+          },
+          "completion_tokens_details": null
+        },
+        "finish_reason": "stop",
+        "seconds": 1.327
+      },
+      "proposals": 8,
+      "invalid_inputs": 2,
+      "duplicate_inputs": 0,
+      "inputs_checked": 6,
+      "found": {
+        "2-2.in": {
+          "status": "wrong_answer",
+          "expected": "1",
+          "stdout": "1000000000",
+          "returncode": 0
+        },
+        "2-3.in": {
+          "status": "wrong_answer",
+          "expected": "5",
+          "stdout": "10",
+          "returncode": 0
+        }
+      },
+      "remaining": [
+        "2-1",
+        "2-4",
+        "2-5"
+      ],
+      "local_timeouts": [
+        "2-1"
+      ],
+      "compile_errors": {},
+      "reference_failures": [],
+      "error": "[WinError 5] Отказано в доступе: 'C:\\\\Users\\\\nikpe\\\\AppData\\\\Local\\\\Temp\\\\qwen-task-2-9irz6vhb\\\\2-1.exe'",
+      "stage": "local_check"
+    },
+    "3": {
+      "model": {
+        "source": "Qwen/Qwen3-Coder-Next",
+        "usage": {
+          "prompt_tokens": 9440,
+          "total_tokens": 9617,
+          "completion_tokens": 177,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "created_cache_tokens": 8576,
+            "multimodal_tokens": null
+          },
+          "completion_tokens_details": null
+        },
+        "finish_reason": "stop",
+        "seconds": 1.974
+      },
+      "proposals": 10,
+      "invalid_inputs": 2,
+      "duplicate_inputs": 0,
+      "inputs_checked": 8,
+      "found": {},
+      "remaining": [
+        "3-1",
+        "3-2",
+        "3-3",
+        "3-4",
+        "3-5"
+      ],
+      "local_timeouts": [
+        "3-1"
+      ],
+      "compile_errors": {},
+      "reference_failures": [],
+      "error": "[WinError 5] Отказано в доступе: 'C:\\\\Users\\\\nikpe\\\\AppData\\\\Local\\\\Temp\\\\qwen-task-3-7a9tk16x\\\\3-1.exe'",
+      "stage": "local_check"
+    },
+    "4": {
+      "model": {
+        "source": "Qwen/Qwen3-Coder-Next",
+        "usage": {
+          "prompt_tokens": 1374,
+          "total_tokens": 1596,
+          "completion_tokens": 222,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "created_cache_tokens": 1072,
+            "multimodal_tokens": null
+          },
+          "completion_tokens_details": null
+        },
+        "finish_reason": "stop",
+        "seconds": 2.291
+      },
+      "proposals": 12,
+      "invalid_inputs": 1,
+      "duplicate_inputs": 0,
+      "inputs_checked": 9,
+      "found": {
+        "4-2.in": {
+          "status": "wrong_answer",
+          "expected": "12",
+          "stdout": "18",
+          "returncode": 0
+        },
+        "4-3.in": {
+          "status": "wrong_answer",
+          "expected": "12",
+          "stdout": "13",
+          "returncode": 0
+        },
+        "4-1.in": {
+          "status": "wrong_answer",
+          "expected": "5",
+          "stdout": "4",
+          "returncode": 0
+        },
+        "4-4.in": {
+          "status": "wrong_answer",
+          "expected": "0",
+          "stdout": "100",
+          "returncode": 0
+        },
+        "4-5.in": {
+          "status": "wrong_answer",
+          "expected": "0",
+          "stdout": "-1",
+          "returncode": 0
+        }
+      },
+      "remaining": [],
+      "local_timeouts": [],
+      "compile_errors": {},
+      "reference_failures": []
+    },
+    "5": {
+      "model": {
+        "source": "Qwen/Qwen3-Coder-Next",
+        "usage": {
+          "prompt_tokens": 2733,
+          "total_tokens": 2994,
+          "completion_tokens": 261,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "created_cache_tokens": 2144,
+            "multimodal_tokens": null
+          },
+          "completion_tokens_details": null
+        },
+        "finish_reason": "stop",
+        "seconds": 3.167
+      },
+      "proposals": 10,
+      "invalid_inputs": 1,
+      "duplicate_inputs": 0,
+      "inputs_checked": 9,
+      "found": {
+        "5-1.in": {
+          "status": "wrong_answer",
+          "expected": "1440",
+          "stdout": "0",
+          "returncode": 0
+        },
+        "5-5.in": {
+          "status": "wrong_answer",
+          "expected": "60",
+          "stdout": "1320",
+          "returncode": 0
+        },
+        "5-2.in": {
+          "status": "wrong_answer",
+          "expected": "1",
+          "stdout": "0",
+          "returncode": 0
+        }
+      },
+      "remaining": [
+        "5-3",
+        "5-4"
+      ],
+      "local_timeouts": [],
+      "compile_errors": {},
+      "reference_failures": []
+    },
+    "6": {
+      "model": {
+        "source": "Qwen/Qwen3-Coder-Next",
+        "usage": {
+          "prompt_tokens": 2098,
+          "total_tokens": 2407,
+          "completion_tokens": 309,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "created_cache_tokens": 1072,
+            "multimodal_tokens": null
+          },
+          "completion_tokens_details": null
+        },
+        "finish_reason": "stop",
+        "seconds": 2.9
+      },
+      "proposals": 5,
+      "invalid_inputs": 4,
+      "duplicate_inputs": 0,
+      "inputs_checked": 1,
+      "found": {},
+      "remaining": [
+        "6-1",
+        "6-2",
+        "6-3",
+        "6-4",
+        "6-5"
+      ],
+      "local_timeouts": [],
+      "compile_errors": {},
+      "reference_failures": []
+    },
+    "7": {
+      "model": {
+        "source": "Qwen/Qwen3-Coder-Next",
+        "usage": {
+          "prompt_tokens": 3271,
+          "total_tokens": 3442,
+          "completion_tokens": 171,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "created_cache_tokens": 3216,
+            "multimodal_tokens": null
+          },
+          "completion_tokens_details": null
+        },
+        "finish_reason": "stop",
+        "seconds": 1.772
+      },
+      "proposals": 12,
+      "invalid_inputs": 3,
+      "duplicate_inputs": 0,
+      "inputs_checked": 9,
+      "found": {
+        "7-3.in": {
+          "status": "wrong_answer",
+          "expected": "0 2 2 2\r\n0 0 1 2\r\n0 1 0 2\r\n0 0 0 0",
+          "stdout": "0 2 2 2 \r\n0 0 2 2 \r\n0 0 0 2 \r\n0 0 0 0",
+          "returncode": 0
+        },
+        "7-1.in": {
+          "status": "wrong_answer",
+          "expected": "0 1 2 2\r\n1 0 1 1\r\n0 1 0 2\r\n0 1 0 0",
+          "stdout": "0 1 2 2 \r\n1 0 1 2 \r\n0 1 0 1 \r\n0 0 1 0",
+          "returncode": 0
+        },
+        "7-2.in": {
+          "status": "wrong_answer",
+          "expected": "0 1 1 2\r\n1 0 2 1\r\n1 0 0 1\r\n0 1 1 0",
+          "stdout": "0 1 2 2 \r\n1 0 1 1 \r\n0 1 0 1 \r\n0 1 1 0",
+          "returncode": 0
+        }
+      },
+      "remaining": [
+        "7-4",
+        "7-5"
+      ],
+      "local_timeouts": [],
+      "compile_errors": {},
+      "reference_failures": []
+    },
+    "8": {
+      "model": {
+        "source": "Qwen/Qwen3-Coder-Next",
+        "usage": {
+          "prompt_tokens": 4116,
+          "total_tokens": 4384,
+          "completion_tokens": 268,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "created_cache_tokens": 3216,
+            "multimodal_tokens": null
+          },
+          "completion_tokens_details": null
+        },
+        "finish_reason": "stop",
+        "seconds": 2.691
+      },
+      "proposals": 10,
+      "invalid_inputs": 0,
+      "duplicate_inputs": 0,
+      "inputs_checked": 10,
+      "found": {},
+      "remaining": [
+        "8-1",
+        "8-2",
+        "8-3",
+        "8-4",
+        "8-5"
+      ],
+      "local_timeouts": [],
+      "compile_errors": {},
+      "reference_failures": []
+    },
+    "9": {
+      "model": {
+        "source": "Qwen/Qwen3-Coder-Next",
+        "usage": {
+          "prompt_tokens": 1588,
+          "total_tokens": 3636,
+          "completion_tokens": 2048,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "created_cache_tokens": 1072,
+            "multimodal_tokens": null
+          },
+          "completion_tokens_details": null
+        },
+        "finish_reason": "length",
+        "seconds": 16.501
+      },
+      "error": "Unterminated string starting at: line 7 column 5 (char 71)",
+      "stage": "local_check"
+    },
+    "10": {
+      "model": {
+        "source": "Qwen/Qwen3-Coder-Next",
+        "usage": {
+          "prompt_tokens": 3913,
+          "total_tokens": 4036,
+          "completion_tokens": 123,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "created_cache_tokens": 3216,
+            "multimodal_tokens": null
+          },
+          "completion_tokens_details": null
+        },
+        "finish_reason": "stop",
+        "seconds": 1.492
+      },
+      "proposals": 5,
+      "invalid_inputs": 0,
+      "duplicate_inputs": 0,
+      "inputs_checked": 5,
+      "found": {
+        "10-2.in": {
+          "status": "wrong_answer",
+          "expected": "NO",
+          "stdout": "YES",
+          "returncode": 0
+        },
+        "10-3.in": {
+          "status": "wrong_answer",
+          "expected": "NO",
+          "stdout": "YES",
+          "returncode": 0
+        }
+      },
+      "remaining": [
+        "10-1",
+        "10-4",
+        "10-5"
+      ],
+      "local_timeouts": [],
+      "compile_errors": {},
+      "reference_failures": []
+    }
+  },
+  "verified": 18,
+  "archive": "qwen-contest.zip",
+  "submission": {
+    "response": {
+      "poll_after_ms": 2000,
+      "state": "PENDING",
+      "submission_id": "56024f77-87b5-46cd-9c34-ded2560cb9ba"
+    },
+    "id": "56024f77-87b5-46cd-9c34-ded2560cb9ba",
+    "status": {
+      "results": {
+        "1-1": "HACKED",
+        "1-2": "HACKED",
+        "1-3": "HACKED",
+        "10-2": "HACKED",
+        "10-3": "HACKED",
+        "2-2": "HACKED",
+        "2-3": "HACKED",
+        "4-1": "HACKED",
+        "4-2": "HACKED",
+        "4-3": "HACKED",
+        "4-4": "HACKED",
+        "4-5": "HACKED",
+        "5-1": "HACKED",
+        "5-2": "HACKED",
+        "5-5": "HACKED",
+        "7-1": "HACKED",
+        "7-2": "HACKED",
+        "7-3": "HACKED"
+      },
+      "state": "DONE",
+      "submission_id": "56024f77-87b5-46cd-9c34-ded2560cb9ba"
+    }
+  }
+}
