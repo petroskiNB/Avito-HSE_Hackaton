@@ -64,10 +64,13 @@ class Evaluator:
         self.timeout = default_timeout if timeout is None else timeout
         self.reference_timeout = self.timeout if reference_timeout is None else reference_timeout
         standard = "c++17"
-        judge_python = python or ("/usr/bin/python3" if sys.platform.startswith("linux") else sys.executable)
+        system_python = Path("/usr/bin/python3")
+        if python is None:
+            python = (str(system_python) if sys.platform.startswith("linux") and system_python.is_file()
+                      else sys.executable)
 
         def prepare_program(source):
-            return prepare(source, cxx, standard=standard, deadline=deadline, judge_python=judge_python)
+            return prepare(source, cxx, standard=standard, deadline=deadline, judge_python=python)
 
         self.validator = prepare_program(task.validator) if task.validator else None
         self.checker = prepare_program(task.checker) if task.checker else None
@@ -92,7 +95,7 @@ class Evaluator:
             "statement_cpu_limit_seconds": float(limit[1].replace(",", ".")) if limit else None,
             "cpu_time_measured": False,
             "cpp_standard": standard,
-            "python_executable": judge_python,
+            "python_executable": python,
             "max_proposal_bytes": MAX_INPUT_BYTES,
         }
         self.template_experiments = (self.policy["input_validation_available"]
