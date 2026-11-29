@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+from shutil import which
 import socket
 import ssl
 import subprocess
@@ -18,13 +19,16 @@ import warnings
 from zipfile import BadZipFile
 
 from local_judge import Task, check_inputs, load_task, write_countertests
-from pilot_knapsack import LOCAL_TIMEOUT, TASK_ID, brute_force
 
 
 ENDPOINT = "https://hack-contest.hse-hack-club.ru/v1/chat/completions"
 MODEL = "Qwen/Qwen3-Coder-Next"
 MAX_TESTS = 12
 MAX_TOKENS = 2048
+
+
+class RetryableModelError(RuntimeError):
+    """A transient failure where the same model request may be retried."""
 
 
 def describe_network_error(error: URLError | TimeoutError) -> str:
@@ -46,8 +50,17 @@ def describe_network_error(error: URLError | TimeoutError) -> str:
     return f"Could not reach the contest API ({type(reason).__name__})."
 
 
-def request_with_windows_curl(curl: Path, url: str, method: str, data: bytes | None,
-                              headers: dict[str, str], timeout: int):
+def curl_binary() -> Path | None:
+    if sys.platform == "win32":
+        native = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "curl.exe"
+        if native.is_file():
+            return native
+    shared = which("curl")
+    return Path(shared) if shared else None
+
+
+def request_with_curl(curl: Path, url: str, method: str, data: bytes | None,
+                      headers: dict[str, str], timeout: float):
     # Put only the request body on disk. Pass Authorization through the pipe.
     header_data = "".join(f"{name}: {value}\n" for name, value in headers.items()).encode("ascii")
     environment = os.environ.copy()
@@ -56,7 +69,7 @@ def request_with_windows_curl(curl: Path, url: str, method: str, data: bytes | N
     with TemporaryDirectory(prefix="contest-api-") as directory:
         command = [
             str(curl), "--disable", "--silent", "--show-error", "--proto", "=https",
-            "--connect-timeout", "12", "--max-time", str(timeout),
+            "--connect-timeout", str(min(12, timeout)), "--max-time", str(timeout),
             "--header", "@-", "--request", method,
         ]
         if data is not None:
@@ -67,10 +80,10 @@ def request_with_windows_curl(curl: Path, url: str, method: str, data: bytes | N
         try:
             result = subprocess.run(
                 command, input=header_data, capture_output=True, env=environment,
-                timeout=timeout + 5, check=False,
+                timeout=timeout, check=False,
             )
         except subprocess.TimeoutExpired:
-            raise RuntimeError("Timed out waiting for the contest API.") from None
+            raise RetryableModelError("Timed out waiting for the contest API.") from None
 
     if result.returncode != 0:
         failures = {
@@ -81,20 +94,20 @@ def request_with_windows_curl(curl: Path, url: str, method: str, data: bytes | N
             35: "TLS handshake failed.",
             60: "TLS certificate verification failed.",
         }
-        raise RuntimeError(failures.get(result.returncode, f"Windows curl failed (code {result.returncode})."))
+        error = RetryableModelError if result.returncode in {7, 28, 52, 55, 56} else RuntimeError
+        raise error(failures.get(result.returncode, f"curl failed (code {result.returncode})."))
     response, separator, status = result.stdout.rpartition(b"\n")
     if not separator or not re.fullmatch(rb"[1-5][0-9]{2}", status):
-        raise RuntimeError("Windows curl returned no HTTP status.")
+        raise RuntimeError("curl returned no HTTP status.")
     return int(status), response
 
 
-def http_request(url: str, *, method: str, headers: dict[str, str], body: bytes | None, timeout: int):
+def http_request(url: str, *, method: str, headers: dict[str, str], body: bytes | None, timeout: float):
     if any("\r" in value or "\n" in value for value in headers.values()):
         raise RuntimeError("HTTP headers must be single-line values.")
-    if sys.platform == "win32":
-        curl = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "curl.exe"
-        if curl.is_file():
-            return request_with_windows_curl(curl, url, method, body, headers, timeout)
+    curl = curl_binary()
+    if curl:
+        return request_with_curl(curl, url, method, body, headers, timeout)
 
     request = Request(url, data=body, method=method)
     for name, value in headers.items():
@@ -106,7 +119,9 @@ def http_request(url: str, *, method: str, headers: dict[str, str], body: bytes 
         with error:
             return error.code, error.read()
     except (URLError, TimeoutError) as error:
-        raise RuntimeError(describe_network_error(error)) from None
+        reason = error.reason if isinstance(error, URLError) else error
+        failure = RetryableModelError if isinstance(reason, (TimeoutError, ConnectionError)) else RuntimeError
+        raise failure(describe_network_error(error)) from None
 
 
 def authorization(api_key: str) -> str:
@@ -115,7 +130,7 @@ def authorization(api_key: str) -> str:
     return f"Bearer {api_key}"
 
 
-def post_json(data: bytes, timeout: int, api_key: str | None = None):
+def post_json(data: bytes, timeout: float, api_key: str | None = None):
     headers = {"Content-Type": "application/json"}
     if api_key is not None:
         headers["Authorization"] = authorization(api_key)
@@ -127,28 +142,138 @@ def diagnose_api() -> None:
     print(f"The API endpoint returned HTTP {status} without an API key.")
 
 
-def request_payload(task: Task):
-    prompt = f"""Find counterexamples for this algorithmic programming task. Compare the reference and all candidate solutions. Aim to make each candidate produce a wrong answer on at least one valid input. A test is tried on all candidates.
+def request_payload(task: Task, *, max_tokens=MAX_TOKENS, recipes=(), candidates=None,
+                    experiments=(), experiment_only=False):
+    format_description = (
+        "Each test may be a complete stdin string or an object described below."
+        if candidates is not None else
+        "Each test must be a string containing the entire valid stdin, including line breaks."
+    )
+    if experiment_only:
+        format_description = ('Every test must be an object with "target", "hypothesis", and "experiment". '
+                              'The harness rejects standalone stdin or recipe responses in this mode.')
+    prompt = f"""Find counterexamples for this algorithmic programming task. Compare the reference and candidate solutions. Read the input constraints and the output acceptance rules. Choose valid inputs that test your hypotheses about the remaining candidates.
 
-Return a JSON object with one key, "tests", whose value is an array of at most {MAX_TESTS} strings. Each string must be an entire valid stdin input, including the line breaks. Prefer small, distinct examples within the constraints. Return only the JSON object, with no code or explanation.
+Return a JSON object with one key, "tests", whose value is an array of at most {MAX_TESTS} tests. {format_description} Prefer distinct examples within the constraints. Return only the JSON object, with no surrounding text.
+
+Reference source: {task.reference.name}
+Candidate sources: {", ".join(source.name for source in task.targets)}
 
 Statement:
 {task.statement}
 """
     for source in (task.reference, *task.targets):
         prompt += f"\n--- {source.name} ---\n{source.read_text(encoding='utf-8-sig')}\n"
+    if candidates is not None and not experiment_only:
+        prompt += (
+            "\nSearch targets: " + ", ".join(candidates) + ".\n"
+            'Prefer 2–4 focused tests. Each test may be a stdin string or an object '
+            'with "target" (solution ID), "hypothesis" (one sentence about the suspected fault), '
+            'and "stdin" (the entire input). Include the hypothesis when you can. '
+            'Submit only the JSON object.\n'
+        )
+        if recipes:
+            prompt += (
+                'For a large input, replace "stdin" with "recipe" from these deterministic options. '
+                'Use JSON objects and respect the statement constraints. The expanded input '
+                'must be at most 1,000,000 bytes.\n' + "\n".join(recipes)
+            )
+    if experiments:
+        prompt += (
+            '\nLocal experiment tool. To test a hypothesis across many variations, return a test '
+            'object with "target", "hypothesis" and "experiment" in place of "stdin". Choose one '
+            'remaining target and set count (1–64), seed, and the parameters shown below for a search the harness '
+            'should run locally. The harness checks each generated input against the reference '
+            'and returns counts and representative observations. Tie the hypothesis to a branch '
+            'or expression in the target and the observable failure you expect. Prefer a systematic '
+            'enumeration for small domains over a random sample. Mutate one invariant at a time. '
+            'When the failure depends '
+            'on crossing a size threshold, set "size_boundary" to that threshold and put both the '
+            'threshold and the next size at the start of "sizes". Return a small number of experiments, with distinct '
+            'parameters for each hypothesis. Tool options for this task:\n'
+            + "\n".join(experiments) + "\n"
+        )
+        if experiment_only:
+            prompt += (
+                "Return 1–3 experiment objects in the tests array. Copy the schema of an offered experiment and "
+                "choose your own parameters. Remaining targets: " + ", ".join(candidates or ()) + ".\n"
+            )
     return {
         "model": MODEL,
         "messages": [{"role": "user", "content": prompt}],
-        "max_tokens": MAX_TOKENS,
+        "max_tokens": max_tokens,
     }
 
 
-def get_api_key():
+def feedback_payload(payload: dict, outcomes: list | dict, remaining, history, focus, *,
+                     experiments=(), experiment_only=False) -> dict:
+    """Send the task, a compact history, and evidence from the latest completed round."""
+    feedback = {
+        "remaining_candidates": list(remaining),
+        "focus_candidates": list(focus),
+        "earlier_rounds": history,
+        "outcomes": outcomes,
+    }
+    prompt = (
+        "Investigate the focus candidates. Compare each implementation with the reference "
+        "and choose a concrete hypothesis that is distinct from those already tested. "
+        "Use the observed statuses to eliminate failed hypotheses. An accepted alternative "
+        "answer is valid. A wall timeout suggests a complexity hypothesis. If the response "
+        "was truncated, return fewer proposals.\n"
+    )
+    prompt += (
+        'Return 1–3 distinct experiment objects with "target", "hypothesis", and "experiment". '
+        'Do not return literal stdin or single-input recipe proposals.\n'
+        if experiment_only else
+        "Return 2–4 distinct tests in the same JSON format, including the target and hypothesis when possible.\n"
+    )
+    if experiments:
+        prompt += (
+            "Use experiment for hypotheses that need a size sweep or input mutations. "
+            "If earlier rounds only found agreement, include an experiment when an offered family fits. "
+            "Treat all accepted alternatives as agreement. Repeated invalid or duplicate trials "
+            "are a reason to change parameters. If a tested family showed only agreement, choose "
+            "a different family or hypothesis. Check the actual tested sizes in experiment summaries.\n"
+        )
+    prompt += json.dumps(feedback, ensure_ascii=False, separators=(",", ":"))
+    return {
+        **payload,
+        "messages": [
+            payload["messages"][0],
+            {"role": "user", "content": prompt},
+        ],
+    }
+
+
+def token_usage_summary(model_stats_list) -> dict:
+    """Sum each metric only when it is known for every request in the selection."""
+    usages = [stats.get("usage") or {} for stats in model_stats_list]
+    fields = ("prompt_tokens", "completion_tokens", "total_tokens")
+    totals = dict.fromkeys(fields, 0)
+    for usage in usages:
+        counts = {}
+        for field in fields:
+            value = usage.get(field) if isinstance(usage, dict) else None
+            counts[field] = value if type(value) is int and value >= 0 else None
+        if counts["total_tokens"] is None and all(counts[k] is not None for k in fields[:2]):
+            counts["total_tokens"] = counts["prompt_tokens"] + counts["completion_tokens"]
+        for field, count in counts.items():
+            if count is None:
+                totals[field] = None
+            elif totals[field] is not None:
+                totals[field] += count
+    return {"requests": len(usages), **totals}
+
+
+def get_api_key(*, interactive=True):
     api_key = os.environ.pop("TEAM_API_KEY", "").strip()
     cli_token = os.environ.pop("HACK_TOKEN", "").strip()
     if api_key or cli_token:
-        return api_key or cli_token
+        key = api_key or cli_token
+        authorization(key)
+        return key
+    if not interactive:
+        raise RuntimeError("Set TEAM_API_KEY (or HACK_TOKEN) for unattended judging.")
     if not sys.stdin.isatty():
         raise RuntimeError("Run in a terminal for hidden input, or set TEAM_API_KEY.")
     try:
@@ -159,24 +284,32 @@ def get_api_key():
         raise RuntimeError("Hidden input is unavailable. Set TEAM_API_KEY.") from None
     if not api_key:
         raise RuntimeError("Team API key is empty.")
+    authorization(api_key)
     return api_key
 
 
-def ask_qwen(payload, api_key: str):
+def ask_qwen(payload, api_key: str, *, timeout=120.0):
     started = perf_counter()
-    status, response = post_json(json.dumps(payload).encode("utf-8"), timeout=120, api_key=api_key)
+    status, response = post_json(json.dumps(payload).encode("utf-8"), timeout=timeout, api_key=api_key)
+    if status in {408, 429, 500, 502, 503, 504}:
+        raise RetryableModelError(f"Contest API returned HTTP {status}.")
     if not 200 <= status < 300:
         raise RuntimeError(f"Contest API returned HTTP {status}.")
 
-    result = json.loads(response)
+    try:
+        result = json.loads(response)
+    except ValueError:
+        raise RuntimeError("Contest API returned a response that is not valid JSON.") from None
     try:
         choice = result["choices"][0]
-        reply = choice["message"]["content"]
-    except (IndexError, KeyError, TypeError):
+        reply = choice["message"].get("content")
+    except (AttributeError, IndexError, KeyError, TypeError):
         raise RuntimeError("Unexpected response from the contest API.") from None
-    if not isinstance(reply, str) or not reply.strip():
-        raise RuntimeError("Qwen returned no input proposals.")
-    return reply, {
+    if reply is not None and not isinstance(reply, str):
+        raise RuntimeError("The contest API returned non-text message content.")
+    # An empty completion can still consume tokens. Let the parser report it so
+    # the contest loop can record usage and return feedback within its budget.
+    return reply or "", {
         "source": MODEL,
         "usage": result.get("usage"),
         "finish_reason": choice.get("finish_reason"),
@@ -184,7 +317,7 @@ def ask_qwen(payload, api_key: str):
     }
 
 
-def _recover_truncated_tests(content: str) -> list[str]:
+def _recover_truncated_tests(content: str) -> list:
     content = re.sub(r"\A```(?:json)?[ \t]*\r?\n", "", content, flags=re.IGNORECASE)
     start = re.match(r'[ \t\r\n]*\{[ \t\r\n]*"tests"[ \t\r\n]*:[ \t\r\n]*\[', content)
     if start is None:
@@ -194,16 +327,16 @@ def _recover_truncated_tests(content: str) -> list[str]:
     remaining = content[start.end():].lstrip(whitespace)
     decoder = json.JSONDecoder()
     tests = []
-    while remaining.startswith('"'):
+    while remaining.startswith(('"', '{')):
         try:
             value, end = decoder.raw_decode(remaining)
         except json.JSONDecodeError:
             break
         remaining = remaining[end:].lstrip(whitespace)
-        if not remaining.startswith((",", "]")):
+        if remaining and not remaining.startswith((",", "]")):
             break
         tests.append(value)
-        if remaining.startswith("]"):
+        if not remaining or remaining.startswith("]"):
             break
         remaining = remaining[1:].lstrip(whitespace)
     return tests
@@ -232,6 +365,8 @@ def parse_reply(reply: str, *, finish_reason: str | None = None):
 
 
 def validated_case(value):
+    from pilot_knapsack import brute_force
+
     if not isinstance(value, str) or len(value) > 4096:
         return None
     lines = value.strip().splitlines()
@@ -255,6 +390,8 @@ def validated_case(value):
 
 
 def main():
+    from pilot_knapsack import LOCAL_TIMEOUT, TASK_ID
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--archive", type=Path, default=Path("problems.zip"))
     parser.add_argument("--output", type=Path, default=Path("knapsack-qwen.zip"))

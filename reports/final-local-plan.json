@@ -1,0 +1,47 @@
+[
+  {
+    "target": "3-5",
+    "hypothesis": "An all-black balanced tree passes the immediate-child checks even when a descendant in the left subtree exceeds the root key.",
+    "experiment": {"kind": "rb_mutations", "count": 1, "heights": [3], "mutations": ["ancestor_order"], "shuffle": false}
+  },
+  {
+    "target": "2-2",
+    "hypothesis": "The optimum for a scaled diagonal exceeds the hard-coded upper radius bound of 2000.",
+    "experiment": {"kind": "point_scales", "count": 2, "points": [[-1, -1], [0, 0], [1, 1]], "scales": [1, 10000]}
+  },
+  {
+    "target": "2-4",
+    "hypothesis": "The optimum for a diagonal spanning the allowed coordinate range exceeds the upper radius bound of 10001.",
+    "experiment": {"kind": "point_scales", "count": 2, "points": [[-1, -1], [0, 0], [1, 1]], "scales": [1, 10000]}
+  },
+  {
+    "target": "2-5",
+    "hypothesis": "At maximum N, mostly distinct pair distances make ordered-set insertion and repeated graph construction expensive.",
+    "experiment": {"kind": "points", "count": 1, "sizes": [1200], "shape": "random", "spread": 10000, "seed": 42}
+  },
+  {
+    "target": "5-4",
+    "hypothesis": "Only the full array attains 3, and the search omits it once the array length exceeds 7501.",
+    "experiment": {"kind": "segment_stress", "count": 2, "sizes": [7501, 7502], "size_boundary": 7501, "mode": "distant_witness"}
+  },
+  {
+    "target": "5-3",
+    "hypothesis": "A central maximum with a sparse mask causes repeated trie traversal without reaching the missing low bits.",
+    "experiment": {"kind": "segment_stress", "count": 1, "sizes": [40001], "mode": "sparse_maximum", "seed": 42}
+  },
+  {
+    "target": "5-1",
+    "hypothesis": "Many descending maxima remain above the optimum, forcing the recursion to scan and index the long suffix repeatedly.",
+    "experiment": {"kind": "segment_stress", "count": 1, "sizes": [200000], "mode": "decreasing_pivots", "pivots": 510, "seed": 42}
+  },
+  {
+    "target": "5-2",
+    "hypothesis": "Distinct descending maxima keep the recursion unbalanced even when it randomizes ties.",
+    "experiment": {"kind": "segment_stress", "count": 1, "sizes": [200000], "mode": "decreasing_pivots", "pivots": 510, "seed": 42}
+  },
+  {
+    "target": "4-5",
+    "hypothesis": "Descending disjoint levels make each online insertion shift nearly the entire event list.",
+    "experiment": {"kind": "stacked_blocks", "count": 1, "sizes": [100000], "order": "descending"}
+  }
+]

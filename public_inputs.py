@@ -1,5 +1,3 @@
-"""Deterministic input families and independent checks for the public tasks."""
-
 from collections import deque
 from itertools import combinations, product
 from math import gcd

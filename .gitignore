@@ -1,1 +1,37 @@
 *.pdf
+/problems_final.zip
+/closed-tasks*.zip
+/final-*.zip
+/final-*.report.json
+/final-local-plan.json
+/final-handoff.txt
+/jury-package.zip
+__pycache__/
+/jury-results*.zip
+/jury-results*.report.json
+/reports/final-*.report.json
+/reports/final-*.zip
+/solutions/final-*.zip
+/.env
+# Закрытые задачи, планы и отчёты
+/problems_final.zip
+/closed-tasks*.zip
+/final-*.zip
+/final-*.report.json
+/final-handoff.txt
+/final-local-plan.json
+/reports/final-*.zip
+/reports/final-*.report.json
+/solutions/final-*.zip
+
+# Локальная упаковка и результаты жюри
+/jury-package.zip
+/jury-results*.zip
+/jury-results*.report.json
+
+# Ключи, локальные настройки и кэши
+/.env
+/.env.*
+!/.env.example
+__pycache__/
+*.py[cod]
